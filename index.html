@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VendaCuraçao Verkopersportaal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --teal: #0891B2;
+      --coral: #E05C38;
+      --ink: #1A2332;
+      --sand: #FDF6EC;
+      --white: #ffffff;
+      --muted: #6b7280;
+      --border: rgba(26, 35, 50, 0.12);
+      --shadow: 0 20px 50px rgba(26, 35, 50, 0.14);
+      --radius: 24px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(8,145,178,0.18), transparent 30%),
+        radial-gradient(circle at bottom right, rgba(224,92,56,0.16), transparent 28%),
+        linear-gradient(135deg, #fffdf8 0%, var(--sand) 100%);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .shell {
+      width: 100%;
+      max-width: 1100px;
+      background: rgba(255,255,255,0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.8);
+      border-radius: 32px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+    }
+    .brand {
+      background: linear-gradient(160deg, var(--ink) 0%, #223047 100%);
+      color: var(--white);
+      padding: 56px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 36px;
+    }
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      width: fit-content;
+      font-size: 14px;
+      letter-spacing: 0.03em;
+    }
+    .logo h1 {
+      margin: 0;
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(40px, 5vw, 58px);
+      line-height: 1.05;
+    }
+    .logo p {
+      margin: 10px 0 0;
+      color: rgba(255,255,255,0.75);
+      font-size: 18px;
+    }
+    .brand-copy h2 {
+      margin: 0 0 14px;
+      font-size: 30px;
+      line-height: 1.15;
+    }
+    .brand-copy p {
+      margin: 0;
+      color: rgba(255,255,255,0.74);
+      font-size: 16px;
+      line-height: 1.8;
+      max-width: 440px;
+    }
+    .highlights {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .highlight {
+      padding: 18px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .highlight strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 15px;
+    }
+    .highlight span {
+      color: rgba(255,255,255,0.7);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .panel {
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: rgba(255,255,255,0.8);
+    }
+    .tabs {
+      display: inline-flex;
+      background: rgba(26, 35, 50, 0.06);
+      padding: 6px;
+      border-radius: 999px;
+      margin-bottom: 28px;
+      width: fit-content;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      border-radius: 999px;
+      padding: 12px 22px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--white);
+      color: var(--ink);
+      box-shadow: 0 8px 20px rgba(26, 35, 50, 0.08);
+    }
+    h2.form-title {
+      margin: 0 0 10px;
+      font-size: 30px;
+      line-height: 1.15;
+    }
+    .form-subtitle {
+      margin: 0 0 26px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+    .form-grid {
+      display: grid;
+      gap: 16px;
+    }
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+    .field label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .field input {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+      font-size: 15px;
+      background: rgba(255,255,255,0.96);
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .field input:focus {
+      border-color: rgba(8,145,178,0.45);
+      box-shadow: 0 0 0 4px rgba(8,145,178,0.12);
+    }
+    .split {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 15px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .15s ease, box-shadow .15s ease, opacity .2s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--teal), #067892);
+      color: white;
+      box-shadow: 0 14px 26px rgba(8,145,178,0.22);
+    }
+    .btn-secondary {
+      background: rgba(224,92,56,0.12);
+      color: var(--coral);
+    }
+    .actions {
+      display: grid;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .message {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      font-size: 14px;
+      display: none;
+    }
+    .message.show { display: block; }
+    .message.error { background: rgba(224,92,56,0.12); color: #9f3217; }
+    .message.success { background: rgba(34,197,94,0.12); color: #166534; }
+    .muted-link {
+      color: var(--teal);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    @media (max-width: 920px) {
+      .shell { grid-template-columns: 1fr; }
+      .brand, .panel { padding: 32px 24px; }
+      .split, .highlights { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="brand">
+      <div>
+        <div class="brand-badge">✦ Exclusief voor partners & verkopers</div>
+        <div class="logo" style="margin-top: 28px;">
+          <h1>VendaCuraçao</h1>
+          <p>Verkopersportaal</p>
+        </div>
+      </div>
+      <div class="brand-copy">
+        <h2>Beheer je vastgoedaanbod op één rustige, professionele plek.</h2>
+        <p>
+          Log in om je listings bij te werken, leads op te volgen en nieuwe panden in te sturen voor review.
+          Alles ontworpen voor een snelle workflow in het Nederlands.
+        </p>
+      </div>
+      <div class="highlights">
+        <div class="highlight">
+          <strong>Listingbeheer</strong>
+          <span>Maak, bewerk en verstuur objecten direct naar review.</span>
+        </div>
+        <div class="highlight">
+          <strong>Lead overzicht</strong>
+          <span>Zie meteen welke aanvragen nieuw zijn en wat opvolging nodig heeft.</span>
+        </div>
+        <div class="highlight">
+          <strong>Foto uploads</strong>
+          <span>Upload tot 10 beelden per listing met preview en sortering.</span>
+        </div>
+        <div class="highlight">
+          <strong>Profielinstellingen</strong>
+          <span>Werk je contactgegevens en wachtwoord zelf bij.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="login">Inloggen</button>
+        <button class="tab-btn" data-tab="register">Registreren</button>
+      </div>
+
+      <div id="loginPanel">
+        <h2 class="form-title">Welkom terug</h2>
+        <p class="form-subtitle">Log in met je e-mailadres en wachtwoord om je dashboard te openen.</p>
+        <form id="loginForm" class="form-grid">
+          <div class="field">
+            <label for="loginEmail">E-mailadres</label>
+            <input id="loginEmail" type="email" required placeholder="naam@voorbeeld.com" />
+          </div>
+          <div class="field">
+            <label for="loginPassword">Wachtwoord</label>
+            <input id="loginPassword" type="password" required placeholder="Je wachtwoord" />
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary" type="submit">Inloggen</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="registerPanel" style="display:none;">
+        <h2 class="form-title">Nieuw verkopersaccount</h2>
+        <p class="form-subtitle">Maak een account aan om listings te beheren in het VendaCuraçao portaal.</p>
+        <form id="registerForm" class="form-grid">
+          <div class="split">
+            <div class="field">
+              <label for="registerName">Volledige naam</label>
+              <input id="registerName" type="text" required placeholder="Je naam" />
+            </div>
+            <div class="field">
+              <label for="registerPhone">Telefoon</label>
+              <input id="registerPhone" type="tel" placeholder="+599 9 000 0000" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="registerEmail">E-mailadres</label>
+            <input id="registerEmail" type="email" required placeholder="naam@voorbeeld.com" />
+          </div>
+          <div class="split">
+            <div class="field">
+              <label for="registerPassword">Wachtwoord</label>
+              <input id="registerPassword" type="password" minlength="6" required placeholder="Minimaal 6 tekens" />
+            </div>
+            <div class="field">
+              <label for="registerPasswordConfirm">Herhaal wachtwoord</label>
+              <input id="registerPasswordConfirm" type="password" minlength="6" required placeholder="Herhaal wachtwoord" />
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary" type="submit">Account aanmaken</button>
+            <button class="btn btn-secondary" type="button" id="switchToLogin">Ik heb al een account</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="authMessage" class="message"></div>
+      <p style="margin-top:22px;color:var(--muted);font-size:14px;line-height:1.7;">
+        Na succesvolle login word je automatisch doorgestuurd naar het dashboard.
+      </p>
+    </section>
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://surdbahkbdanxrbyadlu.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXJiYWhrYmRhbnhyYnlhZGx1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQzOTk2MjcsImV4cCI6MjA4OTk3NTYyN30.OS-aAB0VT577VH3OQExO9_iNLf7zUmZDkIx3-gbbAUk';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const tabs = document.querySelectorAll('.tab-btn');
+    const loginPanel = document.getElementById('loginPanel');
+    const registerPanel = document.getElementById('registerPanel');
+    const authMessage = document.getElementById('authMessage');
+
+    function setTab(tab) {
+      tabs.forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+      loginPanel.style.display = tab === 'login' ? 'block' : 'none';
+      registerPanel.style.display = tab === 'register' ? 'block' : 'none';
+      hideMessage();
+    }
+
+    function showMessage(text, type = 'error') {
+      authMessage.textContent = text;
+      authMessage.className = `message show ${type}`;
+    }
+
+    function hideMessage() {
+      authMessage.className = 'message';
+      authMessage.textContent = '';
+    }
+
+    tabs.forEach(btn => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
+    document.getElementById('switchToLogin').addEventListener('click', () => setTab('login'));
+
+    async function redirectIfLoggedIn() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session) {
+        window.location.href = 'dashboard.html';
+      }
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      hideMessage();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+
+      const button = event.submitter;
+      button.disabled = true;
+      button.textContent = 'Bezig met inloggen...';
+
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+
+      button.disabled = false;
+      button.textContent = 'Inloggen';
+
+      if (error) {
+        showMessage(error.message || 'Inloggen mislukt. Controleer je gegevens.');
+        return;
+      }
+      showMessage('Succesvol ingelogd. Je wordt doorgestuurd...', 'success');
+      setTimeout(() => { window.location.href = 'dashboard.html'; }, 500);
+    });
+
+    document.getElementById('registerForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      hideMessage();
+
+      const name = document.getElementById('registerName').value.trim();
+      const phone = document.getElementById('registerPhone').value.trim();
+      const email = document.getElementById('registerEmail').value.trim();
+      const password = document.getElementById('registerPassword').value;
+      const passwordConfirm = document.getElementById('registerPasswordConfirm').value;
+
+      if (password !== passwordConfirm) {
+        showMessage('De wachtwoorden komen niet overeen.');
+        return;
+      }
+
+      const button = event.submitter;
+      button.disabled = true;
+      button.textContent = 'Account wordt aangemaakt...';
+
+      const { error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: name,
+            phone
+          }
+        }
+      });
+
+      button.disabled = false;
+      button.textContent = 'Account aanmaken';
+
+      if (error) {
+        showMessage(error.message || 'Registreren is mislukt.');
+        return;
+      }
+
+      showMessage('Account aangemaakt. Je kunt nu inloggen of je e-mail verifiëren als Supabase dat vereist.', 'success');
+      setTab('login');
+      document.getElementById('loginEmail').value = email;
+    });
+
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      if (session && event === 'SIGNED_IN') {
+        window.location.href = 'dashboard.html';
+      }
+    });
+
+    redirectIfLoggedIn();
+  </script>
+</body>
+</html>

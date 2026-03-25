@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Listing beheren · VendaCuraçao</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --teal:#0891B2;
+      --coral:#E05C38;
+      --ink:#1A2332;
+      --sand:#FDF6EC;
+      --white:#fff;
+      --muted:#6b7280;
+      --border:rgba(26,35,50,.12);
+      --shadow:0 18px 40px rgba(26,35,50,.08);
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0;
+      font-family:'Inter',sans-serif;
+      background:var(--sand);
+      color:var(--ink);
+    }
+    .layout { display:grid; grid-template-columns:280px 1fr; min-height:100vh; }
+    .sidebar {
+      background:var(--ink);
+      color:#e8eef5;
+      padding:32px 24px;
+      display:flex;
+      flex-direction:column;
+      gap:28px;
+    }
+    .brand h1 { margin:0; color:white; font-family:'Playfair Display',serif; font-size:32px; }
+    .brand p { margin:8px 0 0; color:rgba(255,255,255,.72); font-size:14px; }
+    .nav { display:grid; gap:10px; }
+    .nav a, .nav button {
+      text-decoration:none; color:rgba(255,255,255,.82); background:transparent; border:none;
+      padding:14px 16px; border-radius:14px; font-size:15px; font-weight:600; text-align:left; cursor:pointer;
+    }
+    .nav a.active, .nav a:hover, .nav button:hover { background:rgba(8,145,178,.18); color:white; }
+    .content { padding:34px; }
+    .card {
+      background:white; border-radius:26px; box-shadow:var(--shadow); padding:28px; max-width:1100px;
+    }
+    .header { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:24px; }
+    .header h2 { margin:0; font-size:34px; line-height:1.1; }
+    .header p { margin:10px 0 0; color:var(--muted); line-height:1.7; max-width:700px; }
+    .form-grid { display:grid; gap:18px; }
+    .grid-2, .grid-3 { display:grid; gap:16px; }
+    .grid-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .grid-3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .field { display:grid; gap:8px; }
+    .field label { font-size:14px; font-weight:600; }
+    .field input, .field select, .field textarea {
+      width:100%; border:1px solid var(--border); border-radius:14px; padding:14px 16px;
+      font-size:15px; font-family:inherit; background:white; outline:none;
+    }
+    .field textarea { min-height:150px; resize:vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color:rgba(8,145,178,.45); box-shadow:0 0 0 4px rgba(8,145,178,.12);
+    }
+    .upload-zone {
+      border:2px dashed rgba(8,145,178,.35);
+      border-radius:22px;
+      padding:28px;
+      background:rgba(8,145,178,.04);
+      text-align:center;
+      transition:.2s ease;
+      cursor:pointer;
+    }
+    .upload-zone.dragover { border-color:var(--teal); background:rgba(8,145,178,.08); }
+    .upload-zone strong { display:block; margin-bottom:8px; font-size:17px; }
+    .upload-zone span { color:var(--muted); font-size:14px; line-height:1.6; }
+    .photo-grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
+      gap:14px;
+      margin-top:18px;
+    }
+    .photo-card {
+      border:1px solid var(--border);
+      border-radius:18px;
+      overflow:hidden;
+      background:#fff;
+      box-shadow:0 10px 24px rgba(26,35,50,.04);
+    }
+    .photo-card img {
+      width:100%; height:120px; object-fit:cover; display:block; background:#f3f4f6;
+    }
+    .photo-meta {
+      padding:12px;
+      display:grid;
+      gap:10px;
+      font-size:13px;
+    }
+    .photo-meta label { display:flex; align-items:center; gap:8px; color:var(--muted); }
+    .photo-meta button {
+      border:none; background:rgba(224,92,56,.12); color:var(--coral);
+      border-radius:12px; padding:10px 12px; font-weight:700; cursor:pointer;
+    }
+    .actions { display:flex; gap:14px; flex-wrap:wrap; margin-top:10px; }
+    .btn {
+      border:none; border-radius:14px; padding:15px 20px; font-size:15px; font-weight:700; cursor:pointer;
+      display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    }
+    .btn-primary { background:var(--teal); color:white; box-shadow:0 12px 24px rgba(8,145,178,.2); }
+    .btn-secondary { background:rgba(26,35,50,.08); color:var(--ink); }
+    .message {
+      display:none; margin-bottom:18px; padding:14px 16px; border-radius:14px; font-size:14px;
+    }
+    .message.show { display:block; }
+    .message.error { background:rgba(224,92,56,.12); color:#9f3217; }
+    .message.success { background:rgba(22,163,74,.12); color:#166534; }
+    .helper { color:var(--muted); font-size:13px; line-height:1.6; }
+    @media (max-width: 980px) {
+      .layout { grid-template-columns:1fr; }
+      .content, .sidebar { padding:24px; }
+      .grid-2, .grid-3, .header { grid-template-columns:1fr; display:grid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>VendaCuraçao</h1>
+        <p>Verkopersportaal</p>
+      </div>
+      <nav class="nav">
+        <a href="dashboard.html">Dashboard</a>
+        <a class="active" href="listing-form.html">Listings</a>
+        <a href="leads.html">Leads</a>
+        <a href="profiel.html">Profiel</a>
+        <button id="logoutBtn">Uitloggen</button>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <div class="card">
+        <div id="pageMessage" class="message"></div>
+        <div class="header">
+          <div>
+            <h2 id="pageTitle">Nieuwe listing</h2>
+            <p id="pageSubtitle">Vul de gegevens van je object in, voeg foto's toe en sla op als concept of verstuur het voor review.</p>
+          </div>
+          <a class="btn btn-secondary" href="dashboard.html">← Terug naar dashboard</a>
+        </div>
+
+        <form id="listingForm" class="form-grid">
+          <div class="grid-2">
+            <div class="field">
+              <label for="title">Titel</label>
+              <input id="title" name="title" type="text" required placeholder="Bijv. Moderne woning met zwembad in Jan Thiel" />
+            </div>
+            <div class="field">
+              <label for="property_type">Type</label>
+              <select id="property_type" name="property_type" required>
+                <option value="">Kies type</option>
+                <option>Woning</option>
+                <option>Appartement</option>
+                <option>Villa</option>
+                <option>Kavel</option>
+                <option>Commercieel</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="description">Beschrijving</label>
+            <textarea id="description" name="description" required placeholder="Omschrijf de woning, highlights, ligging en bijzondere kenmerken..."></textarea>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="neighborhood">Buurt</label>
+              <input id="neighborhood" name="neighborhood" type="text" required placeholder="Bijv. Jan Thiel" />
+            </div>
+            <div class="field">
+              <label for="address">Adres</label>
+              <input id="address" name="address" type="text" required placeholder="Straat + huisnummer" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label for="price_ang">Prijs (ANG)</label>
+              <input id="price_ang" name="price_ang" type="number" min="0" step="1" required placeholder="850000" />
+            </div>
+            <div class="field">
+              <label for="size_m2">Oppervlakte (m²)</label>
+              <input id="size_m2" name="size_m2" type="number" min="0" step="1" placeholder="250" />
+            </div>
+            <div class="field">
+              <label for="package">Pakket</label>
+              <select id="package" name="package">
+                <option value="">Kies pakket</option>
+                <option>Starter</option>
+                <option>Premium</option>
+                <option>Signature</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label for="bedrooms">Slaapkamers</label>
+              <input id="bedrooms" name="bedrooms" type="number" min="0" step="1" placeholder="4" />
+            </div>
+            <div class="field">
+              <label for="bathrooms">Badkamers</label>
+              <input id="bathrooms" name="bathrooms" type="number" min="0" step="1" placeholder="3" />
+            </div>
+            <div class="field">
+              <label for="land_type">Grondtype</label>
+              <select id="land_type" name="land_type">
+                <option value="">Kies grondtype</option>
+                <option>Eigen grond</option>
+                <option>Erfpacht</option>
+                <option>Resort</option>
+              </select>
+            </div>
+          </div>
+
+          <section>
+            <div class="field">
+              <label>Foto's uploaden</label>
+              <div id="uploadZone" class="upload-zone">
+                <strong>Sleep foto's hierheen of klik om te selecteren</strong>
+                <span>Maximaal 10 foto's. Beelden worden geüpload naar Supabase Storage bucket <strong>listing-photos</strong>.</span>
+                <input id="photoInput" type="file" accept="image/*" multiple hidden />
+              </div>
+              <div class="helper">De eerste gemarkeerde foto wordt als primaire foto opgeslagen.</div>
+            </div>
+            <div id="photoGrid" class="photo-grid"></div>
+          </section>
+
+          <div class="actions">
+            <button class="btn btn-secondary" type="submit" data-status="draft">Opslaan als concept</button>
+            <button class="btn btn-primary" type="submit" data-status="pending">Versturen voor review</button>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://surdbahkbdanxrbyadlu.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXJiYWhrYmRhbnhyYnlhZGx1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQzOTk2MjcsImV4cCI6MjA4OTk3NTYyN30.OS-aAB0VT577VH3OQExO9_iNLf7zUmZDkIx3-gbbAUk';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const pageMessage = document.getElementById('pageMessage');
+    const form = document.getElementById('listingForm');
+    const uploadZone = document.getElementById('uploadZone');
+    const photoInput = document.getElementById('photoInput');
+    const photoGrid = document.getElementById('photoGrid');
+    const urlParams = new URLSearchParams(window.location.search);
+    const listingId = urlParams.get('id');
+
+    let currentUser = null;
+    let uploadedPhotos = [];
+
+    function showMessage(text, type = 'error') {
+      pageMessage.textContent = text;
+      pageMessage.className = `message ${type} show`;
+      pageMessage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function slugify(value) {
+      return value
+        .toString()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)+/g, '')
+        .slice(0, 80);
+    }
+
+    function renderPhotos() {
+      if (!uploadedPhotos.length) {
+        photoGrid.innerHTML = '';
+        return;
+      }
+
+      photoGrid.innerHTML = uploadedPhotos.map((photo, index) => `
+        <div class="photo-card">
+          <img src="${photo.previewUrl}" alt="Foto ${index + 1}" />
+          <div class="photo-meta">
+            <div><strong>Foto ${index + 1}</strong></div>
+            <label>
+              <input type="radio" name="primaryPhoto" ${photo.isPrimary ? 'checked' : ''} data-index="${index}" />
+              Primaire foto
+            </label>
+            <button type="button" data-remove-index="${index}">Verwijderen</button>
+          </div>
+        </div>
+      `).join('');
+
+      photoGrid.querySelectorAll('input[name="primaryPhoto"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+          const idx = Number(radio.dataset.index);
+          uploadedPhotos = uploadedPhotos.map((photo, photoIndex) => ({ ...photo, isPrimary: photoIndex === idx }));
+          renderPhotos();
+        });
+      });
+
+      photoGrid.querySelectorAll('[data-remove-index]').forEach(button => {
+        button.addEventListener('click', () => {
+          const idx = Number(button.dataset.removeIndex);
+          const removed = uploadedPhotos[idx];
+          if (removed?.file && removed.previewUrl) URL.revokeObjectURL(removed.previewUrl);
+          uploadedPhotos.splice(idx, 1);
+          if (!uploadedPhotos.some(photo => photo.isPrimary) && uploadedPhotos[0]) uploadedPhotos[0].isPrimary = true;
+          renderPhotos();
+        });
+      });
+    }
+
+    async function requireAuth() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session) {
+        window.location.href = 'index.html';
+        return null;
+      }
+      currentUser = session.user;
+      return session;
+    }
+
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList).filter(file => file.type.startsWith('image/'));
+      if (!files.length) return;
+
+      if (uploadedPhotos.length + files.length > 10) {
+        showMessage('Je kunt maximaal 10 foto\'s toevoegen.');
+        return;
+      }
+
+      files.forEach(file => {
+        uploadedPhotos.push({
+          id: null,
+          file,
+          storagePath: null,
+          previewUrl: URL.createObjectURL(file),
+          isPrimary: uploadedPhotos.length === 0,
+          isExisting: false
+        });
+      });
+      renderPhotos();
+    }
+
+    async function uploadPendingPhotos(userId) {
+      const listingSlugBase = slugify(document.getElementById('title').value || 'listing');
+
+      for (let i = 0; i < uploadedPhotos.length; i++) {
+        const photo = uploadedPhotos[i];
+        if (photo.storagePath || !photo.file) continue;
+
+        const extension = photo.file.name.split('.').pop() || 'jpg';
+        const fileName = `${Date.now()}-${i}.${extension}`;
+        const storagePath = `${userId}/${listingSlugBase}/${fileName}`;
+
+        const { error } = await supabaseClient.storage
+          .from('listing-photos')
+          .upload(storagePath, photo.file, { upsert: false });
+
+        if (error) {
+          throw new Error(error.message || 'Foto upload mislukt.');
+        }
+
+        const { data } = supabaseClient.storage.from('listing-photos').getPublicUrl(storagePath);
+        photo.storagePath = storagePath;
+        photo.previewUrl = data.publicUrl;
+      }
+    }
+
+    async function savePhotos(listingIdValue) {
+      const payload = uploadedPhotos.map((photo, index) => ({
+        listing_id: listingIdValue,
+        storage_path: photo.storagePath,
+        is_primary: !!photo.isPrimary,
+        sort_order: index + 1
+      }));
+
+      const { error: deleteError } = await supabaseClient
+        .from('listing_photos')
+        .delete()
+        .eq('listing_id', listingIdValue);
+
+      if (deleteError) throw new Error(deleteError.message || 'Kon bestaande foto\'s niet bijwerken.');
+
+      if (!payload.length) return;
+
+      const { error } = await supabaseClient.from('listing_photos').insert(payload);
+      if (error) throw new Error(error.message || 'Opslaan van foto\'s mislukt.');
+    }
+
+    async function loadListing() {
+      if (!listingId) return;
+      document.getElementById('pageTitle').textContent = 'Listing bewerken';
+      document.getElementById('pageSubtitle').textContent = 'Werk je bestaande object bij en pas de status of foto\'s aan.';
+
+      const { data, error } = await supabaseClient
+        .from('listings')
+        .select('*')
+        .eq('id', listingId)
+        .eq('seller_id', currentUser.id)
+        .single();
+
+      if (error) {
+        showMessage(error.message || 'Kon listing niet laden.');
+        return;
+      }
+
+      Object.entries(data || {}).forEach(([key, value]) => {
+        const field = form.elements.namedItem(key);
+        if (field && value !== null && value !== undefined) field.value = value;
+      });
+
+      const { data: photos, error: photoError } = await supabaseClient
+        .from('listing_photos')
+        .select('id, storage_path, is_primary, sort_order')
+        .eq('listing_id', listingId)
+        .order('sort_order', { ascending: true });
+
+      if (photoError) {
+        showMessage(photoError.message || 'Kon foto\'s niet laden.');
+        return;
+      }
+
+      uploadedPhotos = (photos || []).map(photo => {
+        const { data: publicUrlData } = supabaseClient.storage.from('listing-photos').getPublicUrl(photo.storage_path);
+        return {
+          id: photo.id,
+          file: null,
+          storagePath: photo.storage_path,
+          previewUrl: publicUrlData.publicUrl,
+          isPrimary: !!photo.is_primary,
+          isExisting: true
+        };
+      });
+      renderPhotos();
+    }
+
+    uploadZone.addEventListener('click', () => photoInput.click());
+    uploadZone.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      uploadZone.classList.add('dragover');
+    });
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+    uploadZone.addEventListener('drop', async (event) => {
+      event.preventDefault();
+      uploadZone.classList.remove('dragover');
+      await handleFiles(event.dataTransfer.files);
+    });
+    photoInput.addEventListener('change', async (event) => handleFiles(event.target.files));
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const actionButton = event.submitter;
+      const targetStatus = actionButton.dataset.status;
+
+      try {
+        actionButton.disabled = true;
+        actionButton.textContent = targetStatus === 'draft' ? 'Opslaan...' : 'Versturen...';
+        pageMessage.className = 'message';
+
+        await uploadPendingPhotos(currentUser.id);
+
+        const formData = new FormData(form);
+        const title = formData.get('title');
+        const payload = {
+          seller_id: currentUser.id,
+          title,
+          description: formData.get('description'),
+          property_type: formData.get('property_type'),
+          status: targetStatus,
+          neighborhood: formData.get('neighborhood'),
+          address: formData.get('address'),
+          price_ang: Number(formData.get('price_ang')) || 0,
+          size_m2: Number(formData.get('size_m2')) || null,
+          bedrooms: Number(formData.get('bedrooms')) || null,
+          bathrooms: Number(formData.get('bathrooms')) || null,
+          land_type: formData.get('land_type') || null,
+          package: formData.get('package') || null,
+          slug: slugify(title),
+        };
+
+        let savedListingId = listingId;
+
+        if (listingId) {
+          const { error } = await supabaseClient
+            .from('listings')
+            .update(payload)
+            .eq('id', listingId)
+            .eq('seller_id', currentUser.id);
+          if (error) throw new Error(error.message || 'Bijwerken van de listing mislukt.');
+        } else {
+          const { data, error } = await supabaseClient
+            .from('listings')
+            .insert(payload)
+            .select('id')
+            .single();
+          if (error) throw new Error(error.message || 'Aanmaken van de listing mislukt.');
+          savedListingId = data.id;
+        }
+
+        await savePhotos(savedListingId);
+
+        showMessage(targetStatus === 'draft'
+          ? 'Listing opgeslagen als concept.'
+          : 'Listing succesvol verstuurd voor review.', 'success');
+
+        setTimeout(() => {
+          window.location.href = `listing-form.html?id=${savedListingId}`;
+        }, 700);
+      } catch (error) {
+        showMessage(error.message || 'Er ging iets mis bij het opslaan.');
+      } finally {
+        actionButton.disabled = false;
+        actionButton.textContent = targetStatus === 'draft' ? 'Opslaan als concept' : 'Versturen voor review';
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await supabaseClient.auth.signOut();
+      window.location.href = 'index.html';
+    });
+
+    (async () => {
+      const session = await requireAuth();
+      if (!session) return;
+      await loadListing();
+    })();
+  </script>
+</body>
+</html>

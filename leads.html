@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leads · VendaCuraçao</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --teal:#0891B2;
+      --coral:#E05C38;
+      --ink:#1A2332;
+      --sand:#FDF6EC;
+      --white:#fff;
+      --muted:#6b7280;
+      --border:rgba(26,35,50,.1);
+      --shadow:0 18px 40px rgba(26,35,50,.08);
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:'Inter',sans-serif; background:var(--sand); color:var(--ink); }
+    .layout { display:grid; grid-template-columns:280px 1fr; min-height:100vh; }
+    .sidebar { background:var(--ink); color:#edf2f7; padding:32px 24px; display:flex; flex-direction:column; gap:28px; }
+    .brand h1 { margin:0; font-family:'Playfair Display',serif; color:white; font-size:32px; }
+    .brand p { margin:8px 0 0; color:rgba(255,255,255,.72); font-size:14px; }
+    .nav { display:grid; gap:10px; }
+    .nav a, .nav button {
+      text-decoration:none; color:rgba(255,255,255,.82); background:transparent; border:none; cursor:pointer;
+      padding:14px 16px; border-radius:14px; font-size:15px; font-weight:600; text-align:left;
+    }
+    .nav a.active, .nav a:hover, .nav button:hover { background:rgba(8,145,178,.18); color:white; }
+    .content { padding:34px; }
+    .card { background:white; border-radius:26px; padding:26px; box-shadow:var(--shadow); }
+    .header { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:20px; }
+    .header h2 { margin:0; font-size:34px; }
+    .header p { margin:10px 0 0; color:var(--muted); line-height:1.7; }
+    .message { display:none; margin-bottom:16px; padding:14px 16px; border-radius:14px; font-size:14px; }
+    .message.show { display:block; }
+    .message.error { background:rgba(224,92,56,.12); color:#9f3217; }
+    table { width:100%; border-collapse:collapse; }
+    th, td { text-align:left; padding:14px 12px; border-bottom:1px solid rgba(26,35,50,.08); font-size:14px; }
+    th { color:var(--muted); font-size:13px; text-transform:uppercase; letter-spacing:.04em; }
+    .status-select {
+      border:1px solid var(--border); border-radius:12px; padding:10px 12px; font:inherit; background:white;
+    }
+    .row-btn {
+      background:transparent; border:none; padding:0; color:inherit; text-align:left; width:100%; cursor:pointer; font:inherit;
+    }
+    .row-btn strong { color:var(--ink); }
+    .empty {
+      display:none; padding:28px; text-align:center; border-radius:18px; background:rgba(253,246,236,.8); color:var(--muted);
+    }
+    .modal-backdrop {
+      position:fixed; inset:0; background:rgba(26,35,50,.55); display:none; align-items:center; justify-content:center; padding:20px;
+    }
+    .modal-backdrop.show { display:flex; }
+    .modal {
+      width:min(680px, 100%); background:white; border-radius:24px; padding:26px; box-shadow:0 26px 60px rgba(0,0,0,.2);
+    }
+    .modal-head { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin-bottom:18px; }
+    .modal h3 { margin:0; font-size:24px; }
+    .modal p { margin:6px 0 0; color:var(--muted); }
+    .modal dl { display:grid; grid-template-columns:140px 1fr; gap:12px 16px; margin:0 0 18px; }
+    .modal dt { font-weight:700; }
+    .modal dd { margin:0; color:var(--muted); }
+    .message-box {
+      border:1px solid var(--border); border-radius:18px; padding:16px; background:rgba(253,246,236,.6); line-height:1.8;
+      white-space:pre-wrap;
+    }
+    .close-btn {
+      border:none; background:rgba(26,35,50,.08); color:var(--ink); border-radius:12px; padding:10px 14px; font-weight:700; cursor:pointer;
+    }
+    @media (max-width:900px) {
+      .layout { grid-template-columns:1fr; }
+      .sidebar, .content { padding:24px; }
+      .card { overflow-x:auto; }
+      table { min-width:760px; }
+      .modal dl { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>VendaCuraçao</h1>
+        <p>Verkopersportaal</p>
+      </div>
+      <nav class="nav">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="listing-form.html">Listings</a>
+        <a class="active" href="leads.html">Leads</a>
+        <a href="profiel.html">Profiel</a>
+        <button id="logoutBtn">Uitloggen</button>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <div id="pageMessage" class="message error"></div>
+      <section class="card">
+        <div class="header">
+          <div>
+            <h2>Leads overzicht</h2>
+            <p>Bekijk binnenkomende aanvragen per listing, lees het bericht en werk de status direct bij.</p>
+          </div>
+        </div>
+        <div id="emptyState" class="empty">Er zijn nog geen leads gevonden voor jouw listings.</div>
+        <table id="leadTable">
+          <thead>
+            <tr>
+              <th>Datum</th>
+              <th>Naam</th>
+              <th>E-mail</th>
+              <th>Telefoon</th>
+              <th>Listing</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="leadBody"></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h3 id="modalTitle">Lead details</h3>
+          <p id="modalSubtitle">Bericht en contactgegevens</p>
+        </div>
+        <button class="close-btn" id="closeModalBtn">Sluiten</button>
+      </div>
+      <dl>
+        <dt>Naam</dt><dd id="modalName">—</dd>
+        <dt>E-mail</dt><dd id="modalEmail">—</dd>
+        <dt>Telefoon</dt><dd id="modalPhone">—</dd>
+        <dt>Listing</dt><dd id="modalListing">—</dd>
+        <dt>Status</dt><dd id="modalStatus">—</dd>
+      </dl>
+      <div class="message-box" id="modalMessageBody">Geen bericht beschikbaar.</div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://surdbahkbdanxrbyadlu.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXJiYWhrYmRhbnhyYnlhZGx1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQzOTk2MjcsImV4cCI6MjA4OTk3NTYyN30.OS-aAB0VT577VH3OQExO9_iNLf7zUmZDkIx3-gbbAUk';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const pageMessage = document.getElementById('pageMessage');
+    const leadBody = document.getElementById('leadBody');
+    const emptyState = document.getElementById('emptyState');
+    const leadTable = document.getElementById('leadTable');
+    const modalBackdrop = document.getElementById('modalBackdrop');
+
+    function showError(message) {
+      pageMessage.textContent = message;
+      pageMessage.className = 'message error show';
+    }
+
+    function formatDate(value) {
+      if (!value) return '—';
+      return new Intl.DateTimeFormat('nl-NL', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+    }
+
+    async function requireAuth() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session) {
+        window.location.href = 'index.html';
+        return null;
+      }
+      return session;
+    }
+
+    async function loadLeads() {
+      const session = await requireAuth();
+      if (!session) return;
+
+      const user = session.user;
+      const { data: listings, error: listingError } = await supabaseClient
+        .from('listings')
+        .select('id, title')
+        .eq('seller_id', user.id);
+
+      if (listingError) {
+        showError(listingError.message || 'Kon listings niet laden.');
+        return;
+      }
+
+      const listingMap = Object.fromEntries((listings || []).map(item => [item.id, item.title]));
+      const listingIds = Object.keys(listingMap);
+
+      if (!listingIds.length) {
+        leadTable.style.display = 'none';
+        emptyState.style.display = 'block';
+        return;
+      }
+
+      const { data: leads, error } = await supabaseClient
+        .from('leads')
+        .select('id, created_at, name, email, phone, message, status, read, listing_id')
+        .in('listing_id', listingIds)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        showError(error.message || 'Kon leads niet laden.');
+        return;
+      }
+
+      if (!leads || !leads.length) {
+        leadTable.style.display = 'none';
+        emptyState.style.display = 'block';
+        return;
+      }
+
+      leadBody.innerHTML = leads.map(lead => `
+        <tr>
+          <td>${formatDate(lead.created_at)}</td>
+          <td>
+            <button class="row-btn" data-open='${JSON.stringify({
+              name: lead.name || '—',
+              email: lead.email || '—',
+              phone: lead.phone || '—',
+              listing: listingMap[lead.listing_id] || 'Onbekende listing',
+              status: lead.status || 'new',
+              message: lead.message || 'Geen bericht achtergelaten.'
+            }).replace(/'/g, '&apos;')}'>
+              <strong>${lead.name || 'Onbekend'}</strong>
+            </button>
+          </td>
+          <td>${lead.email || '—'}</td>
+          <td>${lead.phone || '—'}</td>
+          <td>${listingMap[lead.listing_id] || '—'}</td>
+          <td>
+            <select class="status-select" data-id="${lead.id}">
+              <option value="new" ${lead.status === 'new' ? 'selected' : ''}>Nieuw</option>
+              <option value="contacted" ${lead.status === 'contacted' ? 'selected' : ''}>Contact opgenomen</option>
+              <option value="qualified" ${lead.status === 'qualified' ? 'selected' : ''}>Gekwalificeerd</option>
+              <option value="closed" ${lead.status === 'closed' ? 'selected' : ''}>Gesloten</option>
+            </select>
+          </td>
+        </tr>
+      `).join('');
+
+      leadBody.querySelectorAll('.status-select').forEach(select => {
+        select.addEventListener('change', async () => {
+          const { error: updateError } = await supabaseClient
+            .from('leads')
+            .update({ status: select.value, read: true })
+            .eq('id', select.dataset.id);
+
+          if (updateError) {
+            showError(updateError.message || 'Status bijwerken mislukt.');
+            return;
+          }
+        });
+      });
+
+      leadBody.querySelectorAll('[data-open]').forEach(button => {
+        button.addEventListener('click', async () => {
+          const payload = JSON.parse(button.dataset.open.replace(/&apos;/g, "'"));
+          document.getElementById('modalName').textContent = payload.name;
+          document.getElementById('modalEmail').textContent = payload.email;
+          document.getElementById('modalPhone').textContent = payload.phone;
+          document.getElementById('modalListing').textContent = payload.listing;
+          document.getElementById('modalStatus').textContent = payload.status;
+          document.getElementById('modalMessageBody').textContent = payload.message;
+          document.getElementById('modalTitle').textContent = `Lead van ${payload.name}`;
+          modalBackdrop.classList.add('show');
+        });
+      });
+    }
+
+    document.getElementById('closeModalBtn').addEventListener('click', () => modalBackdrop.classList.remove('show'));
+    modalBackdrop.addEventListener('click', (event) => {
+      if (event.target === modalBackdrop) modalBackdrop.classList.remove('show');
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await supabaseClient.auth.signOut();
+      window.location.href = 'index.html';
+    });
+
+    loadLeads();
+  </script>
+</body>
+</html>

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profiel · VendaCuraçao</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --teal:#0891B2;
+      --coral:#E05C38;
+      --ink:#1A2332;
+      --sand:#FDF6EC;
+      --white:#fff;
+      --muted:#6b7280;
+      --border:rgba(26,35,50,.12);
+      --shadow:0 18px 40px rgba(26,35,50,.08);
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:'Inter',sans-serif; background:var(--sand); color:var(--ink); }
+    .layout { display:grid; grid-template-columns:280px 1fr; min-height:100vh; }
+    .sidebar { background:var(--ink); color:#eff3f8; padding:32px 24px; display:flex; flex-direction:column; gap:28px; }
+    .brand h1 { margin:0; font-family:'Playfair Display',serif; font-size:32px; color:white; }
+    .brand p { margin:8px 0 0; color:rgba(255,255,255,.72); font-size:14px; }
+    .nav { display:grid; gap:10px; }
+    .nav a, .nav button {
+      text-decoration:none; color:rgba(255,255,255,.82); background:transparent; border:none; cursor:pointer;
+      padding:14px 16px; border-radius:14px; font-size:15px; font-weight:600; text-align:left;
+    }
+    .nav a.active, .nav a:hover, .nav button:hover { background:rgba(8,145,178,.18); color:white; }
+    .content { padding:34px; display:grid; gap:22px; }
+    .card { background:white; border-radius:26px; padding:26px; box-shadow:var(--shadow); max-width:860px; }
+    .card h2 { margin:0 0 8px; font-size:32px; }
+    .card p { margin:0 0 22px; color:var(--muted); line-height:1.7; }
+    .form-grid { display:grid; gap:16px; }
+    .field { display:grid; gap:8px; }
+    .field label { font-size:14px; font-weight:600; }
+    .field input {
+      width:100%; border:1px solid var(--border); border-radius:14px; padding:14px 16px; font:inherit; outline:none;
+      background:white;
+    }
+    .field input:focus { border-color:rgba(8,145,178,.45); box-shadow:0 0 0 4px rgba(8,145,178,.12); }
+    .grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+    .btn {
+      border:none; border-radius:14px; padding:14px 18px; font-size:15px; font-weight:700; cursor:pointer;
+      display:inline-flex; align-items:center; justify-content:center;
+    }
+    .btn-primary { background:var(--teal); color:white; box-shadow:0 12px 24px rgba(8,145,178,.18); }
+    .message { display:none; margin-bottom:16px; padding:14px 16px; border-radius:14px; font-size:14px; }
+    .message.show { display:block; }
+    .message.error { background:rgba(224,92,56,.12); color:#9f3217; }
+    .message.success { background:rgba(22,163,74,.12); color:#166534; }
+    @media (max-width:900px) {
+      .layout { grid-template-columns:1fr; }
+      .sidebar, .content { padding:24px; }
+      .grid-2 { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>VendaCuraçao</h1>
+        <p>Verkopersportaal</p>
+      </div>
+      <nav class="nav">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="listing-form.html">Listings</a>
+        <a href="leads.html">Leads</a>
+        <a class="active" href="profiel.html">Profiel</a>
+        <button id="logoutBtn">Uitloggen</button>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <section class="card">
+        <div id="profileMessage" class="message"></div>
+        <h2>Profielgegevens</h2>
+        <p>Werk je naam en telefoonnummer bij. Deze gegevens worden opgeslagen in je Supabase gebruikersprofiel.</p>
+        <form id="profileForm" class="form-grid">
+          <div class="grid-2">
+            <div class="field">
+              <label for="fullName">Volledige naam</label>
+              <input id="fullName" type="text" required placeholder="Je naam" />
+            </div>
+            <div class="field">
+              <label for="phone">Telefoon</label>
+              <input id="phone" type="tel" placeholder="+599 9 000 0000" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="email">E-mailadres</label>
+            <input id="email" type="email" disabled />
+          </div>
+          <button class="btn btn-primary" type="submit">Profiel opslaan</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <div id="passwordMessage" class="message"></div>
+        <h2>Wachtwoord wijzigen</h2>
+        <p>Kies een nieuw wachtwoord voor je account. Gebruik minimaal 6 tekens.</p>
+        <form id="passwordForm" class="form-grid">
+          <div class="grid-2">
+            <div class="field">
+              <label for="newPassword">Nieuw wachtwoord</label>
+              <input id="newPassword" type="password" minlength="6" required placeholder="Nieuw wachtwoord" />
+            </div>
+            <div class="field">
+              <label for="confirmPassword">Herhaal nieuw wachtwoord</label>
+              <input id="confirmPassword" type="password" minlength="6" required placeholder="Herhaal wachtwoord" />
+            </div>
+          </div>
+          <button class="btn btn-primary" type="submit">Wachtwoord wijzigen</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://surdbahkbdanxrbyadlu.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXJiYWhrYmRhbnhyYnlhZGx1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQzOTk2MjcsImV4cCI6MjA4OTk3NTYyN30.OS-aAB0VT577VH3OQExO9_iNLf7zUmZDkIx3-gbbAUk';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentUser = null;
+
+    function setMessage(elementId, text, type) {
+      const el = document.getElementById(elementId);
+      el.textContent = text;
+      el.className = `message ${type} show`;
+    }
+
+    async function requireAuth() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session) {
+        window.location.href = 'index.html';
+        return null;
+      }
+      currentUser = session.user;
+      return session;
+    }
+
+    async function loadProfile() {
+      const session = await requireAuth();
+      if (!session) return;
+
+      const meta = currentUser.user_metadata || {};
+      document.getElementById('fullName').value = meta.full_name || '';
+      document.getElementById('phone').value = meta.phone || '';
+      document.getElementById('email').value = currentUser.email || '';
+    }
+
+    document.getElementById('profileForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const fullName = document.getElementById('fullName').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+
+      const { error } = await supabaseClient.auth.updateUser({
+        data: {
+          ...currentUser.user_metadata,
+          full_name: fullName,
+          phone
+        }
+      });
+
+      if (error) {
+        setMessage('profileMessage', error.message || 'Kon profiel niet opslaan.', 'error');
+        return;
+      }
+
+      currentUser = (await supabaseClient.auth.getUser()).data.user;
+      setMessage('profileMessage', 'Profiel succesvol bijgewerkt.', 'success');
+    });
+
+    document.getElementById('passwordForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const newPassword = document.getElementById('newPassword').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+
+      if (newPassword !== confirmPassword) {
+        setMessage('passwordMessage', 'De wachtwoorden komen niet overeen.', 'error');
+        return;
+      }
+
+      const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
+      if (error) {
+        setMessage('passwordMessage', error.message || 'Wachtwoord wijzigen mislukt.', 'error');
+        return;
+      }
+
+      document.getElementById('passwordForm').reset();
+      setMessage('passwordMessage', 'Wachtwoord succesvol gewijzigd.', 'success');
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await supabaseClient.auth.signOut();
+      window.location.href = 'index.html';
+    });
+
+    loadProfile();
+  </script>
+</body>
+</html>

@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard · VendaCuraçao Verkopersportaal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --teal:#0891B2;
+      --coral:#E05C38;
+      --ink:#1A2332;
+      --sand:#FDF6EC;
+      --white:#fff;
+      --muted:#6b7280;
+      --border:rgba(26,35,50,.1);
+      --shadow:0 20px 45px rgba(26,35,50,.08);
+      --badge-draft:#6b7280;
+      --badge-pending:#d97706;
+      --badge-active:#16a34a;
+      --badge-sold:#2563eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      color: var(--ink);
+      background: var(--sand);
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: 100vh;
+    }
+    .sidebar {
+      background: var(--ink);
+      color: #e5eef7;
+      padding: 32px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 32px;
+      font-family: 'Playfair Display', serif;
+      color: white;
+    }
+    .brand p {
+      margin: 8px 0 0;
+      color: rgba(255,255,255,0.7);
+      font-size: 14px;
+    }
+    .nav {
+      display: grid;
+      gap: 10px;
+    }
+    .nav a, .nav button {
+      text-decoration: none;
+      color: rgba(255,255,255,0.82);
+      background: transparent;
+      border: none;
+      padding: 14px 16px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: background .2s ease, color .2s ease;
+    }
+    .nav a.active, .nav a:hover, .nav button:hover {
+      background: rgba(8,145,178,0.18);
+      color: white;
+    }
+    .sidebar-card {
+      margin-top: auto;
+      padding: 18px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .sidebar-card strong {
+      display: block;
+      color: white;
+      margin-bottom: 6px;
+    }
+    .sidebar-card span {
+      color: rgba(255,255,255,0.7);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .content {
+      padding: 34px;
+      background: linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,.95));
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .title h2 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 40px);
+      line-height: 1.1;
+    }
+    .title p {
+      margin: 10px 0 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-primary { background: var(--teal); color: white; box-shadow: 0 12px 24px rgba(8,145,178,.18); }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .stat-card {
+      background: white;
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,.8);
+    }
+    .stat-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+    .stat-card strong {
+      font-size: 32px;
+      line-height: 1;
+      color: var(--ink);
+    }
+    .table-card {
+      background: white;
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .card-head h3 { margin: 0; font-size: 22px; }
+    .card-head p { margin: 6px 0 0; color: var(--muted); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      text-align: left;
+      padding: 14px 12px;
+      border-bottom: 1px solid rgba(26,35,50,.08);
+      font-size: 14px;
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+    .badge.draft { color: var(--badge-draft); background: rgba(107,114,128,.14); }
+    .badge.pending { color: var(--badge-pending); background: rgba(217,119,6,.14); }
+    .badge.active { color: var(--badge-active); background: rgba(22,163,74,.14); }
+    .badge.sold { color: var(--badge-sold); background: rgba(37,99,235,.14); }
+    .link-btn {
+      border: none;
+      background: rgba(8,145,178,.12);
+      color: var(--teal);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .empty {
+      padding: 28px;
+      border-radius: 18px;
+      background: rgba(253,246,236,.8);
+      color: var(--muted);
+      text-align: center;
+      display: none;
+    }
+    .message {
+      display: none;
+      margin-bottom: 16px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      font-size: 14px;
+    }
+    .message.show { display: block; }
+    .message.error { background: rgba(224,92,56,.12); color: #9f3217; }
+    @media (max-width: 1080px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { padding: 24px; }
+      .content { padding: 24px; }
+      .topbar, .card-head { flex-direction: column; align-items: stretch; }
+      .stats { grid-template-columns: 1fr; }
+      .table-card { overflow-x: auto; }
+      table { min-width: 780px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>VendaCuraçao</h1>
+        <p>Verkopersportaal</p>
+      </div>
+      <nav class="nav">
+        <a class="active" href="dashboard.html">Dashboard</a>
+        <a href="listing-form.html">Listings</a>
+        <a href="leads.html">Leads</a>
+        <a href="profiel.html">Profiel</a>
+        <button id="logoutBtn">Uitloggen</button>
+      </nav>
+      <div class="sidebar-card">
+        <strong>Snelle workflow</strong>
+        <span>Maak nieuwe objecten aan, bekijk prestaties en volg leads direct op vanuit één portaal.</span>
+      </div>
+    </aside>
+
+    <main class="content">
+      <div id="pageMessage" class="message error"></div>
+
+      <div class="topbar">
+        <div class="title">
+          <h2 id="welcomeTitle">Welkom terug</h2>
+          <p id="welcomeSubtitle">Hier zie je de prestaties van je actuele aanbod en de laatste activiteit.</p>
+        </div>
+        <a class="btn btn-primary" href="listing-form.html">Nieuwe listing +</a>
+      </div>
+
+      <section class="stats">
+        <article class="stat-card">
+          <span>Actieve listings</span>
+          <strong id="statActive">0</strong>
+        </article>
+        <article class="stat-card">
+          <span>Totale views</span>
+          <strong id="statViews">0</strong>
+        </article>
+        <article class="stat-card">
+          <span>Ongelezen leads</span>
+          <strong id="statUnread">0</strong>
+        </article>
+        <article class="stat-card">
+          <span>Pakket</span>
+          <strong id="statPackage" style="font-size:22px;line-height:1.3;">—</strong>
+        </article>
+      </section>
+
+      <section class="table-card">
+        <div class="card-head">
+          <div>
+            <h3>Je listings</h3>
+            <p>Overzicht van titel, buurt, status, views en aantal leads per object.</p>
+          </div>
+          <a class="link-btn" href="leads.html">Bekijk leads</a>
+        </div>
+        <div class="empty" id="emptyState">Je hebt nog geen listings. Klik op <strong>Nieuwe listing +</strong> om je eerste object toe te voegen.</div>
+        <table id="listingTable">
+          <thead>
+            <tr>
+              <th>Titel</th>
+              <th>Buurt</th>
+              <th>Prijs</th>
+              <th>Status</th>
+              <th>Views</th>
+              <th>Leads</th>
+              <th>Actie</th>
+            </tr>
+          </thead>
+          <tbody id="listingBody"></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://surdbahkbdanxrbyadlu.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXJiYWhrYmRhbnhyYnlhZGx1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQzOTk2MjcsImV4cCI6MjA4OTk3NTYyN30.OS-aAB0VT577VH3OQExO9_iNLf7zUmZDkIx3-gbbAUk';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const pageMessage = document.getElementById('pageMessage');
+    const listingBody = document.getElementById('listingBody');
+    const listingTable = document.getElementById('listingTable');
+    const emptyState = document.getElementById('emptyState');
+
+    function showError(message) {
+      pageMessage.textContent = message;
+      pageMessage.className = 'message error show';
+    }
+
+    function formatPrice(value) {
+      return new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'ANG', maximumFractionDigits: 0 }).format(value || 0);
+    }
+
+    function formatStatus(status) {
+      const labels = { draft: 'Concept', pending: 'In review', active: 'Actief', sold: 'Verkocht' };
+      return labels[status] || status || 'Onbekend';
+    }
+
+    async function requireAuth() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session) {
+        window.location.href = 'index.html';
+        return null;
+      }
+      return session;
+    }
+
+    async function loadDashboard() {
+      const session = await requireAuth();
+      if (!session) return;
+
+      const user = session.user;
+      const metadata = user.user_metadata || {};
+      const sellerName = metadata.full_name || user.email || 'verkoper';
+      document.getElementById('welcomeTitle').textContent = `Welkom, ${sellerName}`;
+      document.getElementById('welcomeSubtitle').textContent = 'Hier zie je de status van je aanbod, views en nieuwe leads in één overzicht.';
+
+      const { data: listings, error } = await supabaseClient
+        .from('listings')
+        .select('id, title, neighborhood, price_ang, status, package, view_count')
+        .eq('seller_id', user.id)
+        .order('id', { ascending: false });
+
+      if (error) {
+        showError(error.message || 'Kon listings niet laden.');
+        return;
+      }
+
+      const listingIds = (listings || []).map(item => item.id);
+      let leadCounts = {};
+      let unreadCount = 0;
+
+      if (listingIds.length) {
+        const { data: leads, error: leadError } = await supabaseClient
+          .from('leads')
+          .select('id, listing_id, read')
+          .in('listing_id', listingIds);
+
+        if (leadError) {
+          showError(leadError.message || 'Kon leads niet laden.');
+          return;
+        }
+
+        leadCounts = (leads || []).reduce((acc, lead) => {
+          acc[lead.listing_id] = (acc[lead.listing_id] || 0) + 1;
+          if (!lead.read) unreadCount += 1;
+          return acc;
+        }, {});
+      }
+
+      const activeListings = (listings || []).filter(item => item.status === 'active').length;
+      const totalViews = (listings || []).reduce((sum, item) => sum + (item.view_count || 0), 0);
+      const currentPackage = listings?.find(item => item.package)?.package || metadata.package || 'Niet ingesteld';
+
+      document.getElementById('statActive').textContent = String(activeListings);
+      document.getElementById('statViews').textContent = String(totalViews);
+      document.getElementById('statUnread').textContent = String(unreadCount);
+      document.getElementById('statPackage').textContent = currentPackage;
+
+      if (!listings || !listings.length) {
+        listingTable.style.display = 'none';
+        emptyState.style.display = 'block';
+        return;
+      }
+
+      listingBody.innerHTML = listings.map(item => `
+        <tr>
+          <td><strong>${item.title || 'Zonder titel'}</strong></td>
+          <td>${item.neighborhood || '—'}</td>
+          <td>${formatPrice(item.price_ang)}</td>
+          <td><span class="badge ${item.status || 'draft'}">${formatStatus(item.status)}</span></td>
+          <td>${item.view_count || 0}</td>
+          <td>${leadCounts[item.id] || 0}</td>
+          <td><a class="link-btn" href="listing-form.html?id=${item.id}">Bewerken</a></td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await supabaseClient.auth.signOut();
+      window.location.href = 'index.html';
+    });
+
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      if (!session && event === 'SIGNED_OUT') {
+        window.location.href = 'index.html';
+      }
+    });
+
+    loadDashboard();
+  </script>
+</body>
+</html>
