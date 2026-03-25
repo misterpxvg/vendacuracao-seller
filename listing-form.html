@@ -199,9 +199,9 @@
               <label for="package">Pakket</label>
               <select id="package" name="package">
                 <option value="">Kies pakket</option>
-                <option>Starter</option>
-                <option>Premium</option>
-                <option>Signature</option>
+                <option value="start">Start</option>
+                <option value="plus">Plus</option>
+                <option value="full">Full Service</option>
               </select>
             </div>
           </div>
@@ -243,6 +243,7 @@
             <button class="btn btn-secondary" type="submit" data-status="draft">Opslaan als concept</button>
             <button class="btn btn-primary" type="submit" data-status="pending">Versturen voor review</button>
           </div>
+          <p class="helper">Na betaling activeren wij je listing binnen 24 uur.</p>
         </form>
       </div>
     </main>
@@ -516,7 +517,13 @@
           : 'Listing succesvol verstuurd voor review.', 'success');
 
         setTimeout(() => {
-          window.location.href = `listing-form.html?id=${savedListingId}`;
+          if (targetStatus === 'pending') {
+            const packageValue = (formData.get('package') || 'start').toString().toLowerCase();
+            const normalizedPackage = ['start', 'plus', 'full'].includes(packageValue) ? packageValue : 'start';
+            window.location.href = `https://vendacuracao.com/betalen.html?pakket=${normalizedPackage}`;
+          } else {
+            window.location.href = `listing-form.html?id=${savedListingId}`;
+          }
         }, 700);
       } catch (error) {
         showMessage(error.message || 'Er ging iets mis bij het opslaan.');
